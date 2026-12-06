@@ -1,0 +1,7 @@
+# type|id|nameEn|nameAr|ticketPrice|freeSnackCombo
+REG|ATT-01|Ahmed Al-Khalifa|أحمد الخليفة|4.0|
+REG|ATT-02|Sara Al-Mansoor|سارة المنصور|4.0|
+VIP|ATT-03|Fatima Al-Doseri|فاطمة الدوسري|4.0|Large Popcorn & Karak Tea
+REG|ATT-04|Omar Al-Zayani|عمر الزياني|4.0|
+VIP|ATT-05|Yusuf Al-Haddad|يوسف الحداد|4.0|Caramel Popcorn & Cold Brew
+REG|ATT-06|Noora Al-Binali|نورة البنعلي|4.0|

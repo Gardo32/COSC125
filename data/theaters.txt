@@ -1,0 +1,4 @@
+# theaterId|name|capacity
+THT-01|AUBH Auditorium A|3
+THT-02|AUBH Amphitheater B|5
+THT-03|Student Lounge Room|2

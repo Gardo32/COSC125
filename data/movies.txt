@@ -1,0 +1,5 @@
+# movieId|titleEn|titleAr|genre|durationMinutes
+MOV-01|Dune: Part Two|كثيب: الجزء الثاني|Sci-Fi|166
+MOV-02|The Message|الرسالة|Historical Drama|177
+MOV-03|Inception|بداية|Sci-Fi Thriller|148
+MOV-04|Spirited Away|المخطوفة|Animation|125
