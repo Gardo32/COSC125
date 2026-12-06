@@ -1,14 +1,7 @@
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 
-/**
- * Core management class storing all 5 entity collections in HashMaps for O(1) average lookup.
- * Handles CRUD, referential integrity, theater capacity rules, bookings, waitlist promotion,
- * bilingual movie search, and reporting.
- */
 public class CinemaSystem {
     private HashMap<String, Movie> movies = new HashMap<String, Movie>();
     private HashMap<String, Theater> theaters = new HashMap<String, Theater>();
@@ -16,9 +9,6 @@ public class CinemaSystem {
     private HashMap<String, ScreeningSession> sessions = new HashMap<String, ScreeningSession>();
     private HashMap<String, Booking> bookings = new HashMap<String, Booking>();
 
-    /**
-     * Clears all data structures before reloading from files.
-     */
     public void clearAll() {
         bookings.clear();
         sessions.clear();
@@ -27,9 +17,6 @@ public class CinemaSystem {
         movies.clear();
     }
 
-    /**
-     * Generates the next available booking ID (e.g., BKG-008).
-     */
     public String generateNextBookingId() {
         int num = bookings.size() + 1;
         while (bookings.containsKey(String.format("BKG-%03d", num))) {
@@ -38,12 +25,6 @@ public class CinemaSystem {
         return String.format("BKG-%03d", num);
     }
 
-    // ==================== MOVIES CRUD ====================
-
-    /**
-     * Adds a movie if its ID is unique.
-     * Time Complexity: O(1) HashMap lookup and put.
-     */
     public void addMovie(Movie movie) {
         if (movies.containsKey(movie.getMovieId())) {
             throw new IllegalArgumentException("Movie ID already exists: " + movie.getMovieId());
@@ -51,10 +32,6 @@ public class CinemaSystem {
         movies.put(movie.getMovieId(), movie);
     }
 
-    /**
-     * Edits an existing movie.
-     * Time Complexity: O(1) HashMap lookup.
-     */
     public void editMovie(String movieId, String titleEn, String titleAr, String genre, int duration) {
         Movie m = movies.get(movieId);
         if (m == null) {
@@ -66,10 +43,6 @@ public class CinemaSystem {
         m.setDurationMinutes(duration);
     }
 
-    /**
-     * Deletes a movie only if no screening session uses it.
-     * Time Complexity: O(S) dependency check + O(1) removal.
-     */
     public void deleteMovie(String movieId) {
         if (!movies.containsKey(movieId)) {
             throw new IllegalArgumentException("Movie not found: " + movieId);
@@ -89,21 +62,19 @@ public class CinemaSystem {
 
     public List<Movie> getAllMovies() {
         ArrayList<Movie> list = new ArrayList<Movie>(movies.values());
-        Collections.sort(list, new Comparator<Movie>() {
-            @Override
-            public int compare(Movie a, Movie b) {
-                return a.getMovieId().compareTo(b.getMovieId());
+
+        for (int i = 1; i < list.size(); i++) {
+            Movie current = list.get(i);
+            int j = i - 1;
+            while (j >= 0 && list.get(j).getMovieId().compareTo(current.getMovieId()) > 0) {
+                list.set(j + 1, list.get(j));
+                j--;
             }
-        });
+            list.set(j + 1, current);
+        }
         return list;
     }
 
-    // ==================== THEATERS CRUD ====================
-
-    /**
-     * Adds a theater if its ID is unique.
-     * Time Complexity: O(1) HashMap lookup and put.
-     */
     public void addTheater(Theater theater) {
         if (theaters.containsKey(theater.getTheaterId())) {
             throw new IllegalArgumentException("Theater ID already exists: " + theater.getTheaterId());
@@ -111,11 +82,6 @@ public class CinemaSystem {
         theaters.put(theater.getTheaterId(), theater);
     }
 
-    /**
-     * Edits a theater while ensuring capacity never drops below confirmed bookings in any session.
-     * Returns any waitlisted bookings promoted if capacity increased.
-     * Time Complexity: O(S + C log C)
-     */
     public List<Booking> editTheater(String theaterId, String newName, int newCapacity) {
         Theater t = theaters.get(theaterId);
         if (t == null) {
@@ -125,7 +91,6 @@ public class CinemaSystem {
             throw new IllegalArgumentException("Capacity must be greater than 0.");
         }
 
-        // Check every session using this theater before changing capacity
         ArrayList<ScreeningSession> affected = new ArrayList<ScreeningSession>();
         for (ScreeningSession s : sessions.values()) {
             if (s.getTheater().getTheaterId().equals(theaterId)) {
@@ -148,10 +113,6 @@ public class CinemaSystem {
         return promoted;
     }
 
-    /**
-     * Deletes a theater only if no screening session uses it.
-     * Time Complexity: O(S) dependency check + O(1) removal.
-     */
     public void deleteTheater(String theaterId) {
         if (!theaters.containsKey(theaterId)) {
             throw new IllegalArgumentException("Theater not found: " + theaterId);
@@ -171,21 +132,19 @@ public class CinemaSystem {
 
     public List<Theater> getAllTheaters() {
         ArrayList<Theater> list = new ArrayList<Theater>(theaters.values());
-        Collections.sort(list, new Comparator<Theater>() {
-            @Override
-            public int compare(Theater a, Theater b) {
-                return a.getTheaterId().compareTo(b.getTheaterId());
+
+        for (int i = 1; i < list.size(); i++) {
+            Theater current = list.get(i);
+            int j = i - 1;
+            while (j >= 0 && list.get(j).getTheaterId().compareTo(current.getTheaterId()) > 0) {
+                list.set(j + 1, list.get(j));
+                j--;
             }
-        });
+            list.set(j + 1, current);
+        }
         return list;
     }
 
-    // ==================== SCREENING SESSIONS CRUD ====================
-
-    /**
-     * Adds a screening session linking an existing movie and theater.
-     * Time Complexity: O(1) HashMap lookups + O(C log C) seat initialization.
-     */
     public ScreeningSession addSession(String sessionId, String movieId, String theaterId, String dateTime) {
         if (sessions.containsKey(sessionId)) {
             throw new IllegalArgumentException("Session ID already exists: " + sessionId);
@@ -203,10 +162,6 @@ public class CinemaSystem {
         return session;
     }
 
-    /**
-     * Edits a session's movie, theater, and date/time.
-     * Checks that the new theater can fit existing confirmed bookings.
-     */
     public List<Booking> editSession(String sessionId, String newMovieId, String newTheaterId, String newDateTime) {
         ScreeningSession s = sessions.get(sessionId);
         if (s == null) {
@@ -236,10 +191,6 @@ public class CinemaSystem {
         return new ArrayList<Booking>();
     }
 
-    /**
-     * Deletes a session if it has no active (CONFIRMED or WAITLISTED) bookings.
-     * Time Complexity: O(B)
-     */
     public void deleteSession(String sessionId) {
         ScreeningSession s = sessions.get(sessionId);
         if (s == null) {
@@ -250,7 +201,6 @@ public class CinemaSystem {
                     + ": it still has active bookings.");
         }
 
-        // Remove any old cancelled bookings linked to this session
         ArrayList<String> toRemove = new ArrayList<String>();
         for (Booking b : bookings.values()) {
             if (b.getSession().getSessionId().equals(sessionId)) {
@@ -269,21 +219,19 @@ public class CinemaSystem {
 
     public List<ScreeningSession> getAllSessions() {
         ArrayList<ScreeningSession> list = new ArrayList<ScreeningSession>(sessions.values());
-        Collections.sort(list, new Comparator<ScreeningSession>() {
-            @Override
-            public int compare(ScreeningSession a, ScreeningSession b) {
-                return a.getSessionId().compareTo(b.getSessionId());
+
+        for (int i = 1; i < list.size(); i++) {
+            ScreeningSession current = list.get(i);
+            int j = i - 1;
+            while (j >= 0 && list.get(j).getSessionId().compareTo(current.getSessionId()) > 0) {
+                list.set(j + 1, list.get(j));
+                j--;
             }
-        });
+            list.set(j + 1, current);
+        }
         return list;
     }
 
-    // ==================== ATTENDEES CRUD ====================
-
-    /**
-     * Adds a Regular or VIP attendee if the ID is unique.
-     * Time Complexity: O(1) HashMap lookup and put.
-     */
     public void addAttendee(Attendee attendee) {
         if (attendees.containsKey(attendee.getId())) {
             throw new IllegalArgumentException("Attendee ID already exists: " + attendee.getId());
@@ -291,10 +239,6 @@ public class CinemaSystem {
         attendees.put(attendee.getId(), attendee);
     }
 
-    /**
-     * Edits an attendee's details (and supports switching between Regular and VIP).
-     * If VIP status changes, any waitlisted bookings are re-inserted to update heap priority.
-     */
     public Attendee editAttendee(String attendeeId, String nameEn, String nameAr,
                                  double ticketPrice, boolean isVip, String freeSnackCombo) {
         Attendee old = attendees.get(attendeeId);
@@ -311,12 +255,10 @@ public class CinemaSystem {
 
         attendees.put(attendeeId, updated);
 
-        // Update existing bookings that point to this attendee
         for (Booking b : bookings.values()) {
             if (b.getAttendee().getId().equals(attendeeId)) {
                 b.setAttendee(updated);
                 if (b.getStatus() == BookingStatus.WAITLISTED) {
-                    // Remove and re-add so PriorityQueue recalculates VIP priority
                     b.getSession().removeFromWaitlist(b);
                     b.getSession().addToWaitlist(b);
                 }
@@ -325,10 +267,6 @@ public class CinemaSystem {
         return updated;
     }
 
-    /**
-     * Deletes an attendee if they have no active (CONFIRMED or WAITLISTED) bookings.
-     * Time Complexity: O(B)
-     */
     public void deleteAttendee(String attendeeId) {
         if (!attendees.containsKey(attendeeId)) {
             throw new IllegalArgumentException("Attendee not found: " + attendeeId);
@@ -359,29 +297,23 @@ public class CinemaSystem {
 
     public List<Attendee> getAllAttendees() {
         ArrayList<Attendee> list = new ArrayList<Attendee>(attendees.values());
-        Collections.sort(list, new Comparator<Attendee>() {
-            @Override
-            public int compare(Attendee a, Attendee b) {
-                return a.getId().compareTo(b.getId());
+
+        for (int i = 1; i < list.size(); i++) {
+            Attendee current = list.get(i);
+            int j = i - 1;
+            while (j >= 0 && list.get(j).getId().compareTo(current.getId()) > 0) {
+                list.set(j + 1, list.get(j));
+                j--;
             }
-        });
+            list.set(j + 1, current);
+        }
         return list;
     }
 
-    // ==================== BOOKING LIFECYCLE ====================
-
-    /**
-     * Creates a booking using the current system time.
-     * - If seats remain: CONFIRMED, lowest seat assigned, appended to LinkedList in O(1).
-     * - If full: WAITLISTED, offered to PriorityQueue in O(log w).
-     */
     public Booking createBooking(String bookingId, String attendeeId, String sessionId) {
         return createBooking(bookingId, attendeeId, sessionId, System.currentTimeMillis());
     }
 
-    /**
-     * Creates a booking with a specific timestamp (helpful for seed data and testing).
-     */
     public Booking createBooking(String bookingId, String attendeeId, String sessionId, long timestamp) {
         if (bookings.containsKey(bookingId)) {
             throw new IllegalArgumentException("Booking ID already exists: " + bookingId);
@@ -403,26 +335,18 @@ public class CinemaSystem {
         if (session.getSeatsRemaining() > 0) {
             String seat = session.allocateNextSeat();
             booking = new Booking(bookingId, attendee, session, BookingStatus.CONFIRMED, timestamp, seat);
-            session.addConfirmedBooking(booking); // O(1) LinkedList tail insertion
+            session.addConfirmedBooking(booking);
         } else {
             booking = new Booking(bookingId, attendee, session, BookingStatus.WAITLISTED, timestamp, null);
-            session.addToWaitlist(booking); // O(log w) PriorityQueue offer
+            session.addToWaitlist(booking);
         }
 
-        bookings.put(booking.getBookingId(), booking); // O(1) HashMap put
+        bookings.put(booking.getBookingId(), booking);
         return booking;
     }
 
-    /**
-     * Cancels a booking in O(1) HashMap lookup.
-     * - If CONFIRMED: frees seat, removes from LinkedList O(n), polls highest-priority
-     *   waitlisted booking O(log w), and promotes it into the freed seat.
-     * - If WAITLISTED: removes from waitlist and marks CANCELLED.
-     *
-     * @return the promoted Booking if someone was promoted from the waitlist, or null otherwise.
-     */
     public Booking cancelBooking(String bookingId) {
-        Booking booking = bookings.get(bookingId); // O(1) HashMap lookup
+        Booking booking = bookings.get(bookingId);
         if (booking == null) {
             throw new IllegalArgumentException("Booking not found: " + bookingId);
         }
@@ -434,17 +358,16 @@ public class CinemaSystem {
 
         if (booking.getStatus() == BookingStatus.CONFIRMED) {
             String freedSeat = booking.getSeatNumber();
-            session.removeConfirmedBooking(booking); // O(n) LinkedList removal
+            session.removeConfirmedBooking(booking);
             booking.cancel();
 
-            // Promote highest-priority eligible waiting booking (VIP -> timestamp -> sequenceNumber)
-            Booking promoted = session.pollNextWaitlisted(); // O(log w) binary heap poll
+            Booking promoted = session.pollNextWaitlisted();
             if (promoted != null) {
                 promoted.confirm(freedSeat);
-                session.addConfirmedBooking(promoted); // O(1) LinkedList tail insertion
+                session.addConfirmedBooking(promoted);
                 return promoted;
             } else {
-                session.releaseSeat(freedSeat); // O(log C) TreeSet add
+                session.releaseSeat(freedSeat);
                 return null;
             }
         } else {
@@ -454,10 +377,6 @@ public class CinemaSystem {
         }
     }
 
-    /**
-     * Changes the seat of a CONFIRMED booking to another available seat in the same session.
-     * Time Complexity: O(1) HashMap lookup + O(log C) TreeSet operations.
-     */
     public void changeBookingSeat(String bookingId, String newSeat) {
         Booking booking = bookings.get(bookingId);
         if (booking == null) {
@@ -480,12 +399,6 @@ public class CinemaSystem {
         booking.confirm(targetSeat);
     }
 
-    /**
-     * Transfers an active booking to another screening session.
-     * If it held a confirmed seat in the old session, promotes the next waitlisted booking there.
-     *
-     * @return the booking promoted in the old session, or null if none.
-     */
     public Booking transferBookingSession(String bookingId, String newSessionId) {
         Booking booking = bookings.get(bookingId);
         if (booking == null) {
@@ -506,7 +419,6 @@ public class CinemaSystem {
             throw new IllegalStateException("Attendee already has an active booking in session " + newSessionId + ".");
         }
 
-        // Release slot in old session
         Booking promotedInOld = null;
         if (booking.getStatus() == BookingStatus.CONFIRMED) {
             String freedSeat = booking.getSeatNumber();
@@ -522,7 +434,6 @@ public class CinemaSystem {
             oldSession.removeFromWaitlist(booking);
         }
 
-        // Move to new session
         booking.setSession(newSession);
         if (newSession.getSeatsRemaining() > 0) {
             String seat = newSession.allocateNextSeat();
@@ -536,9 +447,6 @@ public class CinemaSystem {
         return promotedInOld;
     }
 
-    /**
-     * Restores a saved booking during file loading without changing its original fields.
-     */
     public void restoreBooking(String bookingId, String attendeeId, String sessionId,
                                BookingStatus status, long timestamp, long sequenceNumber, String seatNumber) {
         Attendee attendee = attendees.get(attendeeId);
@@ -559,21 +467,19 @@ public class CinemaSystem {
 
     public List<Booking> getAllBookings() {
         ArrayList<Booking> list = new ArrayList<Booking>(bookings.values());
-        Collections.sort(list, new Comparator<Booking>() {
-            @Override
-            public int compare(Booking a, Booking b) {
-                return Long.compare(a.getSequenceNumber(), b.getSequenceNumber());
+
+        for (int i = 1; i < list.size(); i++) {
+            Booking current = list.get(i);
+            int j = i - 1;
+            while (j >= 0 && list.get(j).getSequenceNumber() > current.getSequenceNumber()) {
+                list.set(j + 1, list.get(j));
+                j--;
             }
-        });
+            list.set(j + 1, current);
+        }
         return list;
     }
 
-    // ==================== SEARCH ====================
-
-    /**
-     * Searches movies by English or Arabic title substring (case-insensitive).
-     * Time Complexity: O(M * L) where M is number of movies and L is title length.
-     */
     public List<Movie> searchMoviesByTitle(String query) {
         ArrayList<Movie> results = new ArrayList<Movie>();
         for (Movie m : getAllMovies()) {
@@ -584,20 +490,10 @@ public class CinemaSystem {
         return results;
     }
 
-    /**
-     * Searches for a booking by its ID.
-     * Time Complexity: O(1) average-case HashMap lookup.
-     */
     public Booking searchBookingById(String bookingId) {
         return bookings.get(bookingId);
     }
 
-    // ==================== REPORTING ====================
-
-    /**
-     * Counts all CONFIRMED bookings across the system.
-     * Time Complexity: O(B)
-     */
     public int getTotalConfirmedBookings() {
         int total = 0;
         for (Booking b : bookings.values()) {
@@ -608,10 +504,6 @@ public class CinemaSystem {
         return total;
     }
 
-    /**
-     * Counts all WAITLISTED bookings across the system.
-     * Time Complexity: O(B)
-     */
     public int getTotalWaitlistSize() {
         int total = 0;
         for (Booking b : bookings.values()) {
@@ -622,10 +514,6 @@ public class CinemaSystem {
         return total;
     }
 
-    /**
-     * Counts all CANCELLED bookings across the system.
-     * Time Complexity: O(B)
-     */
     public int getTotalCancelledBookings() {
         int total = 0;
         for (Booking b : bookings.values()) {
@@ -636,10 +524,6 @@ public class CinemaSystem {
         return total;
     }
 
-    /**
-     * Sums remaining seats across all screening sessions.
-     * Time Complexity: O(S)
-     */
     public int getTotalSeatsRemaining() {
         int total = 0;
         for (ScreeningSession s : sessions.values()) {
@@ -648,10 +532,6 @@ public class CinemaSystem {
         return total;
     }
 
-    /**
-     * Sums total seating capacity across all screening sessions.
-     * Time Complexity: O(S)
-     */
     public int getTotalCapacity() {
         int total = 0;
         for (ScreeningSession s : sessions.values()) {
@@ -660,10 +540,6 @@ public class CinemaSystem {
         return total;
     }
 
-    /**
-     * Computes total ticket revenue from all CONFIRMED bookings.
-     * Time Complexity: O(B)
-     */
     public double getTotalTicketRevenue() {
         double revenue = 0.0;
         for (Booking b : bookings.values()) {
@@ -674,10 +550,6 @@ public class CinemaSystem {
         return revenue;
     }
 
-    /**
-     * Computes confirmed ticket revenue for a single session.
-     * Time Complexity: O(n) where n is confirmed bookings in the session.
-     */
     public double getSessionRevenue(ScreeningSession session) {
         double revenue = 0.0;
         for (Booking b : session.getConfirmedBookings()) {

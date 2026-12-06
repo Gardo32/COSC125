@@ -8,14 +8,8 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
-/**
- * Handles UTF-8 file saving and dependency-ordered loading in the "data/" folder.
- * Uses pipe (|) delimiters with simple % escaping so Arabic text and "|" never corrupt files.
- */
 public class FileManager {
     private static final String DATA_FOLDER = "data";
     private static final String MOVIES_FILE = DATA_FOLDER + "/movies.txt";
@@ -24,11 +18,6 @@ public class FileManager {
     private static final String SESSIONS_FILE = DATA_FOLDER + "/sessions.txt";
     private static final String BOOKINGS_FILE = DATA_FOLDER + "/bookings.txt";
 
-    /**
-     * Loads data from disk if all 5 files exist; otherwise loads sample seed data and saves it.
-     *
-     * @return true if loaded from existing files, false if initialized with seed data
-     */
     public boolean loadOrSeed(CinemaSystem system) throws IOException {
         if (allFilesExist()) {
             loadAll(system);
@@ -40,9 +29,6 @@ public class FileManager {
         }
     }
 
-    /**
-     * Checks if all 5 persistence files exist.
-     */
     public boolean allFilesExist() {
         return new File(MOVIES_FILE).exists()
                 && new File(THEATERS_FILE).exists()
@@ -51,9 +37,6 @@ public class FileManager {
                 && new File(BOOKINGS_FILE).exists();
     }
 
-    /**
-     * Saves all 5 collections to UTF-8 text files inside data/.
-     */
     public void saveAll(CinemaSystem system) throws IOException {
         File dir = new File(DATA_FOLDER);
         if (!dir.exists()) {
@@ -66,12 +49,6 @@ public class FileManager {
         saveBookings(system.getAllBookings());
     }
 
-    /**
-     * Loads all 5 collections in strict dependency order:
-     * 1. Movies, Theaters, Attendees
-     * 2. Screening Sessions (links Movie and Theater by ID)
-     * 3. Bookings (links Attendee and Session by ID and restores seats/waitlists)
-     */
     public void loadAll(CinemaSystem system) throws IOException {
         if (!allFilesExist()) {
             throw new IOException("Data files not found in '" + DATA_FOLDER + "/'.");
@@ -84,27 +61,18 @@ public class FileManager {
         loadBookings(system);
     }
 
-    /**
-     * Populates realistic English & Arabic seed data so the program runs immediately out of the box.
-     * SES-01 (capacity 3) is full with 2 waitlisted bookings:
-     * - BKG-004 (Regular, earlier timestamp)
-     * - BKG-005 (VIP, later timestamp -> sits FIRST in priority queue)
-     */
     public void loadSeedData(CinemaSystem system) {
         system.clearAll();
 
-        // Movies (English + Arabic titles)
         system.addMovie(new Movie("MOV-01", "Dune: Part Two", "كثيب: الجزء الثاني", "Sci-Fi", 166));
         system.addMovie(new Movie("MOV-02", "The Message", "الرسالة", "Historical Drama", 177));
         system.addMovie(new Movie("MOV-03", "Inception", "بداية", "Sci-Fi Thriller", 148));
         system.addMovie(new Movie("MOV-04", "Spirited Away", "المخطوفة", "Animation", 125));
 
-        // Theaters
         system.addTheater(new Theater("THT-01", "AUBH Auditorium A", 3));
         system.addTheater(new Theater("THT-02", "AUBH Amphitheater B", 5));
         system.addTheater(new Theater("THT-03", "Student Lounge Room", 2));
 
-        // Attendees (Regular & VIP, English + Arabic names)
         system.addAttendee(new Attendee("ATT-01", "Ahmed Al-Khalifa", "أحمد الخليفة", 4.00));
         system.addAttendee(new Attendee("ATT-02", "Sara Al-Mansoor", "سارة المنصور", 4.00));
         system.addAttendee(new VipAttendee("ATT-03", "Fatima Al-Doseri", "فاطمة الدوسري",
@@ -114,27 +82,21 @@ public class FileManager {
                 4.00, "Caramel Popcorn & Cold Brew"));
         system.addAttendee(new Attendee("ATT-06", "Noora Al-Binali", "نورة البنعلي", 4.00));
 
-        // Screening Sessions
         system.addSession("SES-01", "MOV-01", "THT-01", "2026-11-25 19:30");
         system.addSession("SES-02", "MOV-02", "THT-02", "2026-11-26 20:00");
         system.addSession("SES-03", "MOV-03", "THT-03", "2026-11-27 18:30");
 
-        // Bookings (deterministic timestamps)
         long baseTime = System.currentTimeMillis() - 3600000L;
 
-        // SES-01 (Capacity 3): 3 CONFIRMED + 2 WAITLISTED
         system.createBooking("BKG-001", "ATT-01", "SES-01", baseTime + 1000);
         system.createBooking("BKG-002", "ATT-02", "SES-01", baseTime + 2000);
         system.createBooking("BKG-003", "ATT-03", "SES-01", baseTime + 3000);
-        system.createBooking("BKG-004", "ATT-04", "SES-01", baseTime + 4000); // Regular, waitlisted earlier
-        system.createBooking("BKG-005", "ATT-05", "SES-01", baseTime + 5000); // VIP, waitlisted later (promoted first!)
+        system.createBooking("BKG-004", "ATT-04", "SES-01", baseTime + 4000);
+        system.createBooking("BKG-005", "ATT-05", "SES-01", baseTime + 5000);
 
-        // SES-02 (Capacity 5): 2 CONFIRMED, 3 seats remaining
         system.createBooking("BKG-006", "ATT-06", "SES-02", baseTime + 6000);
         system.createBooking("BKG-007", "ATT-03", "SES-02", baseTime + 7000);
     }
-
-    // ==================== SAVE METHODS ====================
 
     private void saveMovies(List<Movie> list) throws IOException {
         BufferedWriter writer = new BufferedWriter(
@@ -179,7 +141,10 @@ public class FileManager {
             writer.write("# type|id|nameEn|nameAr|ticketPrice|freeSnackCombo");
             writer.newLine();
             for (Attendee a : list) {
-                String type = a.isVip() ? "VIP" : "REG";
+                String type = "REG";
+                if (a.isVip()) {
+                    type = "VIP";
+                }
                 String snack = "";
                 if (a instanceof VipAttendee) {
                     snack = ((VipAttendee) a).getFreeSnackCombo();
@@ -222,7 +187,10 @@ public class FileManager {
             writer.write("# bookingId|attendeeId|sessionId|status|timestamp|sequenceNumber|seatNumber");
             writer.newLine();
             for (Booking b : list) {
-                String seat = (b.getSeatNumber() == null) ? "" : b.getSeatNumber();
+                String seat = "";
+                if (b.getSeatNumber() != null) {
+                    seat = b.getSeatNumber();
+                }
                 writer.write(encode(b.getBookingId()) + "|"
                         + encode(b.getAttendee().getId()) + "|"
                         + encode(b.getSession().getSessionId()) + "|"
@@ -236,8 +204,6 @@ public class FileManager {
             writer.close();
         }
     }
-
-    // ==================== LOAD METHODS ====================
 
     private void loadMovies(CinemaSystem system) throws IOException {
         BufferedReader reader = new BufferedReader(
@@ -344,13 +310,15 @@ public class FileManager {
             reader.close();
         }
 
-        // Restore in ascending sequenceNumber order
-        Collections.sort(rows, new Comparator<String[]>() {
-            @Override
-            public int compare(String[] a, String[] b) {
-                return Long.compare(Long.parseLong(a[5]), Long.parseLong(b[5]));
+        for (int i = 1; i < rows.size(); i++) {
+            String[] current = rows.get(i);
+            int j = i - 1;
+            while (j >= 0 && Long.parseLong(rows.get(j)[5]) > Long.parseLong(current[5])) {
+                rows.set(j + 1, rows.get(j));
+                j--;
             }
-        });
+            rows.set(j + 1, current);
+        }
 
         for (String[] parts : rows) {
             String bookingId = decode(parts[0]);
@@ -367,11 +335,6 @@ public class FileManager {
         }
     }
 
-    // ==================== SAFE DELIMITER ENCODING ====================
-
-    /**
-     * Escapes '%' and '|' and removes line breaks so pipe-delimited files stay valid.
-     */
     private String encode(String text) {
         if (text == null) {
             return "";
@@ -382,9 +345,6 @@ public class FileManager {
                 .replace("\r", " ");
     }
 
-    /**
-     * Restores escaped '|' and '%' characters when reading from disk.
-     */
     private String decode(String text) {
         if (text == null) {
             return "";

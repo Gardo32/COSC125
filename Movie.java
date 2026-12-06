@@ -1,6 +1,3 @@
-/**
- * Represents a movie with bilingual English and Arabic titles.
- */
 public class Movie {
     private String movieId;
     private String titleEn;
@@ -86,10 +83,6 @@ public class Movie {
         this.durationMinutes = durationMinutes;
     }
 
-    /**
-     * Checks case-insensitively if either the English or Arabic title contains the query.
-     * Time Complexity: O(L) where L is the combined title length.
-     */
     public boolean matchesTitle(String query) {
         if (query == null || query.trim().isEmpty()) {
             return false;

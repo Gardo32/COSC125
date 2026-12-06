@@ -3,10 +3,6 @@ import java.io.PrintStream;
 import java.util.List;
 import java.util.Scanner;
 
-/**
- * Bilingual (English / Arabic) console menu interface using UTF-8 input and output streams.
- * Validates all user inputs with try-catch so invalid input never crashes the program.
- */
 public class MenuUI {
     private CinemaSystem system;
     private FileManager fileManager;
@@ -20,9 +16,6 @@ public class MenuUI {
         this.out = out;
     }
 
-    /**
-     * Starts the main menu loop.
-     */
     public void start() {
         out.println("=========================================================================");
         out.println(" AUBH Movie Night Management System | نظام إدارة ليلة الأفلام - AUBH");
@@ -91,8 +84,6 @@ public class MenuUI {
         out.println("-------------------------------------------------------------------------");
     }
 
-    // ==================== 1. HELP ====================
-
     private void showHelp() {
         out.println();
         out.println("=== HELP & INSTRUCTIONS (English) ===");
@@ -118,8 +109,6 @@ public class MenuUI {
         out.println("- عند إلغاء حجز مؤكد، يُمنح المقعد تلقائياً للشخص الأعلى أولوية في قائمة الانتظار.");
         out.println("- تُحفظ جميع البيانات في مجلد data/ بترميز UTF-8 لدعم العربية.");
     }
-
-    // ==================== 2. MOVIES ====================
 
     private void manageMovies() {
         while (true) {
@@ -175,8 +164,6 @@ public class MenuUI {
         }
     }
 
-    // ==================== 3. THEATERS ====================
-
     private void manageTheaters() {
         while (true) {
             out.println("\n--- Manage Theaters | إدارة القاعات ---");
@@ -231,8 +218,6 @@ public class MenuUI {
             out.println("  " + t);
         }
     }
-
-    // ==================== 4. SCREENING SESSIONS ====================
 
     private void manageSessions() {
         while (true) {
@@ -291,7 +276,11 @@ public class MenuUI {
         out.println("\nScreening Sessions (" + list.size() + "):");
         for (ScreeningSession s : list) {
             out.println("  " + s);
-            out.println("    Available Seats: " + (s.getAvailableSeats().isEmpty() ? "FULL" : s.getAvailableSeats()));
+            if (s.getAvailableSeats().isEmpty()) {
+                out.println("    Available Seats: FULL");
+            } else {
+                out.println("    Available Seats: " + s.getAvailableSeats());
+            }
             List<Booking> wl = s.getSortedWaitlist();
             if (!wl.isEmpty()) {
                 out.println("    Priority Waitlist (next promoted first):");
@@ -303,8 +292,6 @@ public class MenuUI {
             }
         }
     }
-
-    // ==================== 5. ATTENDEES ====================
 
     private void manageAttendees() {
         while (true) {
@@ -342,11 +329,18 @@ public class MenuUI {
                     String nameAr = readOptional("Arabic Name [" + a.getNameAr() + "]: ", a.getNameAr());
                     double price = readOptionalDouble("Base Ticket Price [" + a.getTicketPrice() + "]: ",
                             a.getTicketPrice(), 0.0);
-                    boolean makeVip = readYesNo("VIP? (y/n) [" + (a.isVip() ? "y" : "n") + "]: ", a.isVip());
+                    String vipDefault = "n";
+                    if (a.isVip()) {
+                        vipDefault = "y";
+                    }
+                    boolean makeVip = readYesNo("VIP? (y/n) [" + vipDefault + "]: ", a.isVip());
                     String snack = "";
                     if (makeVip) {
-                        String defSnack = (a instanceof VipAttendee)
-                                ? ((VipAttendee) a).getFreeSnackCombo() : "Large Popcorn & Drink";
+                        String defSnack = "Large Popcorn & Drink";
+                        if (a instanceof VipAttendee) {
+                            VipAttendee vip = (VipAttendee) a;
+                            defSnack = vip.getFreeSnackCombo();
+                        }
                         snack = readOptional("Free Snack Combo [" + defSnack + "]: ", defSnack);
                     }
                     system.editAttendee(id, nameEn, nameAr, price, makeVip, snack);
@@ -371,8 +365,6 @@ public class MenuUI {
         }
     }
 
-    // ==================== 6. CREATE BOOKING ====================
-
     private void createBooking() {
         try {
             out.println("\n--- Create Booking | إنشاء حجز ---");
@@ -395,8 +387,6 @@ public class MenuUI {
             out.println("[Error / خطأ] " + e.getMessage());
         }
     }
-
-    // ==================== 7. EDIT / CANCEL BOOKING ====================
 
     private void editOrCancelBooking() {
         while (true) {
@@ -460,8 +450,6 @@ public class MenuUI {
         }
     }
 
-    // ==================== 8. SEARCH ====================
-
     private void searchMenu() {
         while (true) {
             out.println("\n--- Search | البحث ---");
@@ -496,8 +484,6 @@ public class MenuUI {
         }
     }
 
-    // ==================== 9. REPORT ====================
-
     private void showReport() {
         out.println("\n=========================================================================");
         out.println(" SYSTEM SUMMARY REPORT | التقرير الشامل للنظام");
@@ -518,8 +504,6 @@ public class MenuUI {
         }
         out.println("=========================================================================");
     }
-
-    // ==================== 10. SAVE / RELOAD / EXIT ====================
 
     private boolean saveReloadOrExit() {
         out.println("\n--- Save & Reload Data (UTF-8) / Exit ---");
@@ -566,8 +550,6 @@ public class MenuUI {
         }
     }
 
-    // ==================== INPUT VALIDATION HELPERS ====================
-
     private String readNonEmpty(String prompt) {
         while (true) {
             out.print(prompt);
@@ -582,7 +564,10 @@ public class MenuUI {
     private String readOptional(String prompt, String currentValue) {
         out.print(prompt);
         String line = scanner.nextLine().trim();
-        return line.isEmpty() ? currentValue : line;
+        if (line.isEmpty()) {
+            return currentValue;
+        }
+        return line;
     }
 
     private int readInt(String prompt, int min, int max) {

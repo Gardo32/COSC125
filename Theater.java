@@ -1,6 +1,3 @@
-/**
- * Represents a theater room with a validated positive seating capacity.
- */
 public class Theater {
     private String theaterId;
     private String name;

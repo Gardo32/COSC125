@@ -3,10 +3,6 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
-/**
- * Entry point for the AUBH Movie Night Management System (COSC 125).
- * Run directly from Main.java with UTF-8 enabled for Arabic and English support.
- */
 public class Main {
     public static void main(String[] args) {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);

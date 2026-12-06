@@ -1,6 +1,3 @@
-/**
- * Represents a regular movie night attendee with English and Arabic names.
- */
 public class Attendee {
     private String id;
     private String nameEn;
@@ -70,26 +67,14 @@ public class Attendee {
         this.ticketPrice = ticketPrice;
     }
 
-    /**
-     * Returns the final ticket price for a regular attendee.
-     * Time Complexity: O(1)
-     */
     public double getFinalPrice() {
         return ticketPrice;
     }
 
-    /**
-     * Returns false for regular attendees.
-     * Time Complexity: O(1)
-     */
     public boolean isVip() {
         return false;
     }
 
-    /**
-     * Returns formatted details for this attendee.
-     * Time Complexity: O(1)
-     */
     public String getDetails() {
         return String.format("[%s] %s (%s) | Regular | Price: %.2f BHD",
                 id, nameEn, nameAr, getFinalPrice());
